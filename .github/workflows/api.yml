@@ -1,0 +1,127 @@
+name: CMIS Integration Tests — API
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  schedule:
+    - cron: '0 12 * * *'   # daily at 11:00 UTC
+  workflow_dispatch:
+
+env:
+  ECMIS_USERNAME:          ${{ secrets.ECMIS_USERNAME }}
+  ECMIS_PASSWORD:          ${{ secrets.ECMIS_PASSWORD }}
+  ECMIS_API_BASE_URL:      ${{ secrets.ECMIS_API_BASE_URL }}
+  OPENHIM_USERNAME:        ${{ secrets.OPENHIM_USERNAME }}
+  OPENHIM_PASSWORD:        ${{ secrets.OPENHIM_PASSWORD }}
+  OPENHIM_API_BASE_URL:    ${{ secrets.OPENHIM_API_BASE_URL }}
+  MPI_USERNAME:            ${{ secrets.MPI_USERNAME }}
+  MPI_PASSWORD:            ${{ secrets.MPI_PASSWORD }}
+  MPI_API_BASE_URL:        ${{ secrets.MPI_API_BASE_URL }}
+  HAPI_FHIR_USERNAME:      ${{ secrets.HAPI_FHIR_USERNAME }}
+  HAPI_FHIR_PASSWORD:      ${{ secrets.HAPI_FHIR_PASSWORD }}
+  HAPI_FHIR_API_BASE_URL:  ${{ secrets.HAPI_FHIR_API_BASE_URL }}
+
+jobs:
+
+  # ── API Smoke — all 4 projects in parallel ────────────────────────────────
+  api-smoke:
+    name: "${{ matrix.project }} · API Smoke"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [cmis, openhim, mpi, hapi-fhir]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci
+      - run: npm run test:api:smoke
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-api-smoke-screenshots
+          path: ${{ matrix.project }}/cypress/screenshots
+          if-no-files-found: ignore
+      - name: Upload video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-api-smoke-video
+          path: ${{ matrix.project }}/cypress/videos
+          if-no-files-found: ignore
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.project }}-api-smoke-report
+          path: ${{ matrix.project }}/cypress/reports
+          if-no-files-found: ignore
+
+  # ── Summary ───────────────────────────────────────────────────────────────
+  summary:
+    name: "API Test Summary"
+    runs-on: ubuntu-latest
+    needs: [api-smoke]
+    if: always()
+    steps:
+      - name: Write summary
+        run: |
+          echo "## CMIS Integration Tests — API Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Suite | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| API Smoke (all projects) | ${{ needs.api-smoke.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Screenshots, videos and HTML reports are in the **Artifacts** tab." >> $GITHUB_STEP_SUMMARY
+
+  # ── Notify — email on success and failure ────────────────────────────────
+  notify:
+    name: "Email Notification"
+    runs-on: ubuntu-latest
+    needs: [api-smoke]
+    if: always()
+    steps:
+      - name: Set overall status
+        id: status
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
+            echo "result=FAILED" >> $GITHUB_OUTPUT
+            echo "emoji=❌" >> $GITHUB_OUTPUT
+          else
+            echo "result=PASSED" >> $GITHUB_OUTPUT
+            echo "emoji=✅" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send email
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ secrets.MAIL_SERVER }}
+          server_port: 465
+          secure: true
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          to: ${{ secrets.MAIL_TO }}
+          from: ${{ secrets.MAIL_USERNAME }}
+          subject: "${{ steps.status.outputs.emoji }} CMIS API Tests ${{ steps.status.outputs.result }} — ${{ github.ref_name }}"
+          body: |
+            CMIS Integration Tests (API) — ${{ steps.status.outputs.result }}
+
+            Branch   : ${{ github.ref_name }}
+            Trigger  : ${{ github.event_name }}
+            Commit   : ${{ github.sha }}
+            Run URL  : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            Results:
+              API Smoke (all projects) : ${{ needs.api-smoke.result }}
+
+            Screenshots, videos, and HTML reports are in the Artifacts tab of the run link above.

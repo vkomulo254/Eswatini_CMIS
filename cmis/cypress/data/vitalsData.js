@@ -1,0 +1,15 @@
+export const vitalsData = {
+  weight: "70",
+  height: "175",
+  temperature: "36.5",
+  MUAC: "28",
+  WaistCircumference: "85",
+  BPSystolic: "120",
+  BPDiastolic: "80",
+  RespiratoryRate: "16",
+  Pulse: "72",
+  OxygenSaturation: "98",
+  PainScoreId: "10617",
+  PresenceOfOedema: "No",
+  FunctionalStatus: "Working/Alert",
+};

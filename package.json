@@ -1,0 +1,23 @@
+{
+  "name": "cmisintgration",
+  "version": "1.0.0",
+  "description": "CMIS Integration test suite — CMIS, OpenHIM, MPI, Hapi FHIR",
+  "scripts": {
+    "test:cmis:ui:smoke":       "npm run test:ui:smoke      --prefix cmis",
+    "test:cmis:open:ui:smoke":  "npm run test:open:ui       --prefix cmis",
+    "test:cmis:ui:regression":  "npm run test:ui:regression --prefix cmis",
+    "test:cmis:api:smoke":      "npm run test:api:smoke     --prefix cmis",
+    "test:openhim:ui:smoke":    "npm run test:ui:smoke      --prefix openhim",
+    "test:openhim:ui:regression":"npm run test:ui:regression --prefix openhim",
+    "test:openhim:api:smoke":   "npm run test:api:smoke     --prefix openhim",
+    "test:mpi:ui:smoke":        "npm run test:ui:smoke      --prefix mpi",
+    "test:mpi:open:ui:smoke":   "npm run test:open:ui      --prefix mpi",
+    "test:mpi:ui:regression":   "npm run test:ui:regression --prefix mpi",
+    "test:mpi:api:smoke":       "npm run test:api:smoke     --prefix mpi",
+    "test:hapi-fhir:ui:smoke":  "npm run test:ui:smoke      --prefix hapi-fhir",
+    "test:hapi-fhir:ui:regression":"npm run test:ui:regression --prefix hapi-fhir",
+    "test:hapi-fhir:api:smoke": "npm run test:api:smoke     --prefix hapi-fhir",
+    "test:all:smoke": "npm run test:cmis:ui:smoke && npm run test:openhim:ui:smoke && npm run test:mpi:ui:smoke && npm run test:hapi-fhir:ui:smoke",
+    "install:all": "npm install --prefix cmis && npm install --prefix openhim && npm install --prefix mpi && npm install --prefix hapi-fhir"
+  }
+}

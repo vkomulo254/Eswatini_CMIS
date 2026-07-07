@@ -1,0 +1,20 @@
+{
+  "name": "openhim",
+  "version": "1.0.0",
+  "description": "OpenHIM application tests",
+  "type": "module",
+  "scripts": {
+    "test:ui":           "cypress run --config-file openhim.ui.config.js",
+    "test:api":          "cypress run --config-file openhim.api.config.js",
+    "test:ui:smoke":     "cypress run --config-file openhim.ui.config.js --spec 'cypress/e2e/ui/smoke.cy.js'",
+    "test:ui:regression":"cypress run --config-file openhim.ui.config.js --spec 'cypress/e2e/ui/regression.cy.js'",
+    "test:api:smoke":    "cypress run --config-file openhim.api.config.js --spec 'cypress/e2e/api/smoke.cy.js'",
+    "test:open:ui":      "cypress open --config-file openhim.ui.config.js",
+    "test:open:api":     "cypress open --config-file openhim.api.config.js"
+  },
+  "devDependencies": {
+    "cypress": "^15.17.0",
+    "cypress-mochawesome-reporter": "^3.8.4",
+    "dotenv": "^16.6.1"
+  }
+}
